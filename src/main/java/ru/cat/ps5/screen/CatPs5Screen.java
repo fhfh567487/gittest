@@ -1,97 +1,193 @@
 package ru.cat.ps5.screen;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.network.chat.Component;
-
-import java.util.Random;
+import org.lwjgl.glfw.GLFW;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 public final class CatPs5Screen extends Screen {
-    private final Random stars = new Random(17);
+    private static final String[] GAMES = {"meadow", "ASTRO", "Гонки", "Приключения", "Minecraft"};
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
+    private int selected;
+    private long started;
 
-    public CatPs5Screen() {
-        super(Component.literal("CAT PS5"));
-    }
+    public CatPs5Screen() { super(Component.literal("CAT PS5")); }
 
-    @Override
-    protected void init() {
-        int cx = this.width / 2;
-        int y = this.height - 66;
-        int gap = 12;
-        int bw = Math.min(150, (this.width - 80) / 4);
-        int start = cx - (bw * 2 + gap * 1.5f > Integer.MAX_VALUE ? bw * 2 : (bw * 2 + gap * 1) );
+    @Override protected void init() { started = System.currentTimeMillis(); }
 
-        this.addRenderableWidget(Button.builder(Component.literal("Одиночная игра"), b ->
-                this.minecraft.setScreen(new SelectWorldScreen(this)))
-                .bounds(cx - 230, 28, 180, 30).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Сетевая игра"), b ->
-                this.minecraft.setScreen(new JoinMultiplayerScreen(this)))
-                .bounds(cx - 40, 28, 180, 30).build());
+    private int tile() { return Math.max(70, Math.min(112, (width - 112) / 6)); }
+    private int gap() { return Math.max(12, Math.min(20, tile() / 6)); }
+    private int left() { return (width - (tile() * 5 + gap() * 4)) / 2; }
+    private int top() { return Math.max(105, Math.min(height - 164, height / 2 - tile() / 2 - 12)); }
 
-        this.addRenderableWidget(Button.builder(Component.literal("МИРЫ"), b ->
-                this.minecraft.setScreen(new SelectWorldScreen(this)))
-                .bounds(cx - 310, y, bw, 32).build());
-        this.addRenderableWidget(Button.builder(Component.literal("СЕРВЕРЫ"), b ->
-                this.minecraft.setScreen(new JoinMultiplayerScreen(this)))
-                .bounds(cx - 155, y, bw, 32).build());
-        this.addRenderableWidget(Button.builder(Component.literal("БИБЛИОТЕКА"), b ->
-                this.minecraft.setScreen(new SelectWorldScreen(this)))
-                .bounds(cx, y, bw, 32).build());
-        this.addRenderableWidget(Button.builder(Component.literal("НАСТРОЙКИ"), b ->
-                this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options)))
-                .bounds(cx + 155, y, bw, 32).build());
-        this.addRenderableWidget(Button.builder(Component.literal("ВЫХОД"), b -> this.minecraft.stop())
-                .bounds(this.width - 105, this.height - 42, 90, 28).build());
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        int w = this.width, h = this.height;
-        g.fillGradient(0, 0, w, h, 0xff080817, 0xff160b2c);
-        // subtle star field
-        for (int i = 0; i < 95; i++) {
-            int x = Math.floorMod(i * 97 + 31, Math.max(1, w));
-            int y = Math.floorMod(i * 53 + 19, Math.max(1, h));
-            g.fill(x, y, x + 2, y + 2, 0xffa99bd0);
+    @Override public void render(GuiGraphics g, int mx, int my, float delta) {
+        long now = System.currentTimeMillis();
+        float pulse = (float)(0.5 + 0.5 * Math.sin((now - started) / 850.0));
+        g.fillGradient(0, 0, width, height, 0xff070813, 0xff100b20);
+        for (int i = 0; i < 7; i++) {
+            int radius = (int)(Math.max(width, height) * (0.18 + i * 0.055));
+            int alpha = Math.max(2, 15 - i * 2);
+            circle(g, width / 8, height * 3 / 5, radius, (alpha << 24) | 0x7136d8);
         }
-        // purple atmospheric glow
-        g.fillGradient(0, h / 3, w / 2, h, 0x443f18a5, 0x00100820);
-        g.drawString(this.font, "CAT  /  PLAYSTATION STYLE", 28, 22, 0xffe7dcff, false);
-        g.drawString(this.font, "Профиль     ⚙", w - 155, 22, 0xffd8caff, false);
-
-        g.drawString(this.font, "Игры", 42, 86, 0xffffffff, false);
-        String[] names = {"meadow", "ASTRO", "Гонки", "Приключения", "Minecraft"};
-        int tile = Math.min(116, Math.max(76, (w - 100) / 7));
-        int gap = 16;
-        int x0 = 42;
-        int top = Math.max(116, h / 2 - 88);
-        for (int i = 0; i < names.length; i++) {
-            int x = x0 + i * (tile + gap);
-            int color = i == 0 ? 0xff6335b7 : 0xff29243d;
-            g.fill(x - 4, top - 4, x + tile + 4, top + tile + 4, i == 0 ? 0xffa66aff : 0xff504765);
-            g.fill(x, top, x + tile, top + tile, color);
-            g.drawCenteredString(this.font, names[i], x + tile / 2, top + tile / 2 - 4, 0xffffffff);
-            if (i == 0) g.drawString(this.font, "Домашняя", x, top + tile + 12, 0xffc7a8ff, false);
+        circle(g, width * 4 / 5, height / 8, height * 2 / 5, 0x092e58a8);
+        for (int i = 0; i < 150; i++) {
+            int x = Math.floorMod(i * 193 + 37, Math.max(1, width));
+            int y = Math.floorMod(i * 109 + 23, Math.max(1, height));
+            int a = Math.max(35, Math.min(150, (int)(Math.sin(now / 520.0 + i * 1.7) * 34 + 70)));
+            int s = i % 13 == 0 ? 2 : 1;
+            g.fill(x, y, x + s, y + s, (a << 24) | 0xddd8ff);
         }
 
-        int panelY = h - 118;
-        int panelW = Math.max(120, (w - 100) / 3);
-        String[] panels = {"Активность друзей", "Сообщения", "Друзья онлайн"};
-        for (int i = 0; i < 3; i++) {
-            int x = 30 + i * (panelW + 20);
-            g.fill(x, panelY, x + panelW, panelY + 40, 0x99302a48);
-            g.drawString(this.font, panels[i], x + 12, panelY + 14, 0xffe8ddff, false);
+        drawHeader(g);
+        label(g, 38, Math.max(78, height / 4 - 2), "ИГРЫ");
+        int t = tile(), gap = gap(), x0 = left(), y0 = top();
+        for (int i = 0; i < GAMES.length; i++) {
+            int x = x0 + i * (t + gap);
+            if (mx >= x - 5 && mx <= x + t + 5 && my >= y0 - 8 && my <= y0 + t + 36) selected = i;
+            drawTile(g, x, y0, t, i, i == selected, pulse);
         }
-        super.render(g, mouseX, mouseY, delta);
+        int textX = x0 + selected * (t + gap);
+        String[] subs = {"Домашняя", "Космическое приключение", "Гонки", "Исследование", "Java Edition"};
+        g.drawString(font, GAMES[selected], textX, y0 + t + 42, 0xfff7f5ff, false);
+        g.drawString(font, subs[selected], textX, y0 + t + 57, 0xffb7a9e8, false);
+        drawPanels(g);
+        g.drawString(font, "✕ Выбрать", 30, height - 18, 0xffaaa6c1, false);
+        g.drawString(font, "○ Назад", 118, height - 18, 0xffaaa6c1, false);
+        g.drawString(font, "CAT PS5 MENU  •  FABRIC", width - 154, height - 18, 0xff77718c, false);
+        super.render(g, mx, my, delta);
     }
 
-    @Override
-    public boolean shouldCloseOnEsc() {
-        return false;
+    private void drawHeader(GuiGraphics g) {
+        g.drawString(font, "CAT", 30, 24, 0xffc7a2ff, false);
+        g.drawString(font, "PS5 MENU", 58, 24, 0xfff0eaff, false);
+        nav(g, 30, 55, "Одиночная игра");
+        nav(g, 172, 55, "Сетевая игра");
+        int r = width - 30;
+        g.drawString(font, LocalTime.now().format(CLOCK), r - 48, 24, 0xfff7f5ff, false);
+        circle(g, r - 82, 29, 12, 0xff2866bd);
+        circle(g, r - 82, 29, 8, 0xff5797ee);
+        g.drawCenteredString(font, "P", r - 82, 23, 0xfff7f5ff);
+        gear(g, r - 118, 29);
+        g.drawString(font, "Профиль", r - 190, 24, 0xffaaa6c1, false);
+        g.fill(24, 76, width - 24, 77, 0x273b3260);
     }
+
+    private void nav(GuiGraphics g, int x, int y, String s) {
+        rounded(g, x, y, x + font.width(s) + 22, y + 27, 9, 0x332b2940);
+        g.drawString(font, s, x + 11, y + 9, 0xffd3cde3, false);
+    }
+
+    private void label(GuiGraphics g, int x, int y, String s) {
+        g.drawString(font, s, x, y, 0xffb8b0d1, false);
+        g.fill(x, y + 13, x + 28, y + 15, 0xff9560e9);
+    }
+
+    private void drawTile(GuiGraphics g, int x, int y, int s, int id, boolean active, float pulse) {
+        if (active) {
+            rounded(g, x - 7, y - 7, x + s + 7, y + s + 7, 17, 0x553f1c79);
+            rounded(g, x - 4, y - 4, x + s + 4, y + s + 4, 15, 0xffb17aff);
+            rounded(g, x - 2, y - 2, x + s + 2, y + s + 2, 13, 0xffe0c7ff);
+        }
+        int p = active ? 5 : 2, a = x + p, b = y + p, n = s - p * 2;
+        int[] colors = {0xff335a4b, 0xff244d88, 0xff743b52, 0xff57417f, 0xff344a75};
+        rounded(g, a, b, a + n, b + n, 11, colors[id]);
+        if (id == 0) {
+            g.fillGradient(a, b, a+n, b+n, 0xff254c3c, 0xff102b31);
+            circle(g, a+n*3/4, b+n/4, n/7, 0xffffe8ad);
+            for (int j=0;j<4;j++) g.fillGradient(a, b+n*(5+j)/10, a+n, b+n, 0xff416e59, 0xff152c3b);
+            for (int j=0;j<5;j++) { int tx=a+n*(j+1)/6; g.fill(tx,b+n*3/5,tx+2,b+n*4/5,0xffb2d49a); }
+        } else if (id == 1) {
+            g.fillGradient(a,b,a+n,b+n,0xff225a9d,0xff172047);
+            circle(g,a+n/2,b+n/2,n/4,0xfff3d9b8); circle(g,a+n/2,b+n/2,n/6,0xfff5f1e7);
+            circle(g,a+n/2-n/12,b+n/2-n/18,Math.max(2,n/22),0xff222a54);
+            circle(g,a+n/2+n/12,b+n/2-n/18,Math.max(2,n/22),0xff222a54);
+        } else if (id == 2) {
+            g.fillGradient(a,b,a+n,b+n,0xffa04b64,0xff302044);
+            for(int j=0;j<5;j++) g.fill(a+4,b+n*(j+1)/6,a+n-4,b+n*(j+1)/6+1,0x66ffffff);
+            rounded(g,a+n/5,b+n/2,a+n*4/5,b+n*3/4,5,0xffe9e9f4);
+            circle(g,a+n/3,b+n*3/4,n/12,0xff171728); circle(g,a+n*2/3,b+n*3/4,n/12,0xff171728);
+        } else if (id == 3) {
+            g.fillGradient(a,b,a+n,b+n,0xff7754a5,0xff242044);
+            circle(g,a+n/2,b+n/3,n/5,0xffd8c6ff);
+            g.fill(a+n/2-2,b+n/2,a+n/2+3,b+n*4/5,0xffd8c6ff);
+            for(int j=0;j<3;j++) g.fill(a+n/5+j*n/5,b+n*4/5,a+n/5+j*n/5+2,b+n-5,0xffb99af0);
+        } else {
+            g.fillGradient(a,b,a+n,b+n,0xff4c78a9,0xff192944);
+            int block=Math.max(5,n/5);
+            for(int row=0;row<3;row++) for(int col=0;col<3;col++) {
+                int c=(row+col)%2==0?0xffa9c5d5:0xff5d879c;
+                rounded(g,a+n/6+col*block,b+n/6+row*block,a+n/6+col*block+block-2,b+n/6+row*block+block-2,2,c);
+            }
+        }
+        if(active) rounded(g,a,b+n-5,a+n,b+n,3,((0x22+(int)(pulse*22))<<24)|0x9d6aff);
+    }
+
+    private void drawPanels(GuiGraphics g) {
+        int y=height-91, gap=12, pw=(width-60-gap*2)/3;
+        String[] names={"Активность друзей","Сообщения","Друзья онлайн"};
+        String[] desc={"Недавние игровые события","Здесь появятся уведомления","Пока никого нет в сети"};
+        for(int i=0;i<3;i++) {
+            int x=30+i*(pw+gap);
+            rounded(g,x,y,x+pw,y+58,9,0x99302b46);
+            g.fill(x+9,y+1,x+pw-9,y+2,0x887d61a8);
+            g.drawString(font,names[i],x+13,y+12,0xffeee9fa,false);
+            g.drawString(font,desc[i],x+13,y+32,0xffaaa3bf,false);
+        }
+    }
+
+    private void gear(GuiGraphics g,int x,int y) {
+        circle(g,x,y,7,0xffd5c9f4); circle(g,x,y,3,0xff171326);
+        for(int i=0;i<8;i++){ double a=Math.PI*i/4; int px=x+(int)(Math.cos(a)*8), py=y+(int)(Math.sin(a)*8); g.fill(px-1,py-1,px+2,py+2,0xffd5c9f4); }
+    }
+
+    private void rounded(GuiGraphics g,int x1,int y1,int x2,int y2,int r,int color) {
+        int radius=Math.max(0,Math.min(r,Math.min((x2-x1)/2,(y2-y1)/2)));
+        for(int y=y1;y<y2;y++) {
+            int inset=0;
+            if(y<y1+radius){ double d=radius-(y-y1)-0.5; inset=radius-(int)Math.sqrt(Math.max(0,radius*radius-d*d)); }
+            else if(y>=y2-radius){ double d=radius-(y2-y)-0.5; inset=radius-(int)Math.sqrt(Math.max(0,radius*radius-d*d)); }
+            if(x1+inset<x2-inset) g.fill(x1+inset,y,x2-inset,y+1,color);
+        }
+    }
+
+    private void circle(GuiGraphics g,int cx,int cy,int r,int color) {
+        if(r<=0)return;
+        for(int y=-r;y<=r;y++){ int half=(int)Math.sqrt(Math.max(0,r*r-y*y)); g.fill(cx-half,cy+y,cx+half+1,cy+y+1,color); }
+    }
+
+    @Override public boolean mouseClicked(double mx,double my,int button) {
+        if(button!=0)return super.mouseClicked(mx,my,button);
+        int t=tile(), gap=gap(), x0=left(), y0=top();
+        for(int i=0;i<GAMES.length;i++){
+            int x=x0+i*(t+gap);
+            if(mx>=x-5&&mx<=x+t+5&&my>=y0-8&&my<=y0+t+36){selected=i;openSelected();return true;}
+        }
+        if(my>=52&&my<=84){
+            if(mx<160)this.minecraft.setScreen(new SelectWorldScreen(this));
+            else if(mx<300)this.minecraft.setScreen(new JoinMultiplayerScreen(this));
+            return true;
+        }
+        if(my>=12&&my<=48&&mx>width-140){this.minecraft.setScreen(new OptionsScreen(this,this.minecraft.options));return true;}
+        return true;
+    }
+
+    private void openSelected() {
+        if(selected==1||selected==2)this.minecraft.setScreen(new JoinMultiplayerScreen(this));
+        else this.minecraft.setScreen(new SelectWorldScreen(this));
+    }
+
+    @Override public boolean keyPressed(int key,int scan,int modifiers) {
+        if(key==GLFW.GLFW_KEY_LEFT){selected=Math.floorMod(selected-1,GAMES.length);return true;}
+        if(key==GLFW.GLFW_KEY_RIGHT){selected=Math.floorMod(selected+1,GAMES.length);return true;}
+        if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){openSelected();return true;}
+        if(key==GLFW.GLFW_KEY_ESCAPE)return true;
+        return super.keyPressed(key,scan,modifiers);
+    }
+
+    @Override public boolean shouldCloseOnEsc(){return false;}
 }
