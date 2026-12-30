@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "ru.cat.ps5.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["TitleScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
