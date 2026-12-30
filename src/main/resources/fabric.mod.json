@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cat_ps5_menu",
+  "version": "${version}",
+  "name": "CAT PS5 Menu",
+  "description": "A PlayStation 5 inspired main menu replacement for Minecraft.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["ru.cat.ps5.CatPs5MenuClient"]
+  },
+  "mixins": ["cat_ps5_menu.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
