@@ -189,15 +189,15 @@ public final class CatPs5Screen extends Screen {
         double mx = click.x();
         double my = click.y();
         if(click.button()!=0)return super.mouseClicked(click,doubled);
-        int t=tile(), gap=gap(), x0=left(), y0=top();
-        for(int i=0;i<GAMES.length;i++){
-            int x=x0+i*(t+gap);
-            if(mx>=x-5&&mx<=x+t+5&&my>=y0-8&&my<=y0+t+36){selected=i;openSelected();return true;}
-        }
         if (overlayTitle != null) {
             overlayTitle = null;
             overlayBody = null;
             return true;
+        }
+        int t=tile(), gap=gap(), x0=left(), y0=top();
+        for(int i=0;i<GAMES.length;i++){
+            int x=x0+i*(t+gap);
+            if(mx>=x-5&&mx<=x+t+5&&my>=y0-8&&my<=y0+t+36){selected=i;openSelected();return true;}
         }
         if(my>=52&&my<=84){
             if(mx<160)this.minecraft.setScreen(new SelectWorldScreen(this));
@@ -235,6 +235,13 @@ public final class CatPs5Screen extends Screen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         int key = event.key();
+        if (overlayTitle != null) {
+            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                overlayTitle = null;
+                overlayBody = null;
+            }
+            return true;
+        }
         if(key==GLFW.GLFW_KEY_LEFT){selected=Math.floorMod(selected-1,GAMES.length);return true;}
         if(key==GLFW.GLFW_KEY_RIGHT){selected=Math.floorMod(selected+1,GAMES.length);return true;}
         if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){openSelected();return true;}
