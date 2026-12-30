@@ -6,6 +6,8 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import org.lwjgl.glfw.GLFW;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -160,8 +162,10 @@ public final class CatPs5Screen extends Screen {
         for(int y=-r;y<=r;y++){ int half=(int)Math.sqrt(Math.max(0,r*r-y*y)); g.fill(cx-half,cy+y,cx+half+1,cy+y+1,color); }
     }
 
-    @Override public boolean mouseClicked(double mx,double my,int button) {
-        if(button!=0)return super.mouseClicked(mx,my,button);
+    @Override public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        double mx = click.x();
+        double my = click.y();
+        if(click.button()!=0)return super.mouseClicked(click,doubled);
         int t=tile(), gap=gap(), x0=left(), y0=top();
         for(int i=0;i<GAMES.length;i++){
             int x=x0+i*(t+gap);
@@ -181,12 +185,13 @@ public final class CatPs5Screen extends Screen {
         else this.minecraft.setScreen(new SelectWorldScreen(this));
     }
 
-    @Override public boolean keyPressed(int key,int scan,int modifiers) {
+    @Override public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
         if(key==GLFW.GLFW_KEY_LEFT){selected=Math.floorMod(selected-1,GAMES.length);return true;}
         if(key==GLFW.GLFW_KEY_RIGHT){selected=Math.floorMod(selected+1,GAMES.length);return true;}
         if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){openSelected();return true;}
         if(key==GLFW.GLFW_KEY_ESCAPE)return true;
-        return super.keyPressed(key,scan,modifiers);
+        return super.keyPressed(event);
     }
 
     @Override public boolean shouldCloseOnEsc(){return false;}
