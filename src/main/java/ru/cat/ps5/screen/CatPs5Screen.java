@@ -17,6 +17,8 @@ public final class CatPs5Screen extends Screen {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private int selected;
     private long started;
+    private String overlayTitle;
+    private String overlayBody;
 
     public CatPs5Screen() { super(Component.literal("CAT PS5")); }
 
@@ -58,6 +60,7 @@ public final class CatPs5Screen extends Screen {
         g.drawString(font, GAMES[selected], textX, y0 + t + 42, 0xfff7f5ff, false);
         g.drawString(font, subs[selected], textX, y0 + t + 57, 0xffb7a9e8, false);
         drawPanels(g);
+        if (overlayTitle != null) drawOverlay(g);
         g.drawString(font, "✕ Выбрать", 30, height - 18, 0xffaaa6c1, false);
         g.drawString(font, "○ Назад", 118, height - 18, 0xffaaa6c1, false);
         g.drawString(font, "CAT PS5 MENU  •  FABRIC", width - 154, height - 18, 0xff77718c, false);
@@ -142,6 +145,26 @@ public final class CatPs5Screen extends Screen {
         }
     }
 
+    private void drawOverlay(GuiGraphics g) {
+        g.fill(0, 0, width, height, 0xb9000000);
+        int w = Math.min(520, width - 48), h = 210;
+        int x = (width - w) / 2, y = (height - h) / 2;
+        rounded(g, x, y, x + w, y + h, 16, 0xff211b32);
+        rounded(g, x + 1, y + 1, x + w - 1, y + 3, 8, 0xffa77aff);
+        g.drawString(font, overlayTitle, x + 24, y + 24, 0xfff4edff, false);
+        String[] lines = overlayBody.split("\\n");
+        for (int i = 0; i < lines.length; i++) {
+            g.drawString(font, lines[i], x + 24, y + 66 + i * 19, 0xffc7bfd9, false);
+        }
+        rounded(g, x + w - 112, y + h - 43, x + w - 24, y + h - 16, 8, 0xff7048a9);
+        g.drawCenteredString(font, "Закрыть", x + w - 68, y + h - 34, 0xffffffff);
+    }
+
+    private void showOverlay(String title, String body) {
+        overlayTitle = title;
+        overlayBody = body;
+    }
+
     private void gear(GuiGraphics g,int x,int y) {
         circle(g,x,y,7,0xffd5c9f4); circle(g,x,y,3,0xff171326);
         for(int i=0;i<8;i++){ double a=Math.PI*i/4; int px=x+(int)(Math.cos(a)*8), py=y+(int)(Math.sin(a)*8); g.fill(px-1,py-1,px+2,py+2,0xffd5c9f4); }
@@ -171,12 +194,37 @@ public final class CatPs5Screen extends Screen {
             int x=x0+i*(t+gap);
             if(mx>=x-5&&mx<=x+t+5&&my>=y0-8&&my<=y0+t+36){selected=i;openSelected();return true;}
         }
+        if (overlayTitle != null) {
+            overlayTitle = null;
+            overlayBody = null;
+            return true;
+        }
         if(my>=52&&my<=84){
             if(mx<160)this.minecraft.setScreen(new SelectWorldScreen(this));
             else if(mx<300)this.minecraft.setScreen(new JoinMultiplayerScreen(this));
             return true;
         }
-        if(my>=12&&my<=48&&mx>width-140){this.minecraft.setScreen(new OptionsScreen(this,this.minecraft.options));return true;}
+        if(my>=12&&my<=48) {
+            if(mx>=width-135&&mx<=width-100) {
+                this.minecraft.setScreen(new OptionsScreen(this,this.minecraft.options));
+                return true;
+            }
+            if(mx>=width-240&&mx<=width-60) {
+                String player = this.minecraft.getUser().getName();
+                showOverlay("Профиль игрока", "Аккаунт Minecraft: " + player + "\\nЛокальный профиль активен.\\nВход в PlayStation Network не поддерживается Minecraft.");
+                return true;
+            }
+        }
+        int panelY=height-91, panelGap=12, panelW=(width-60-panelGap*2)/3;
+        if(my>=panelY&&my<=panelY+58) {
+            int index=(int)((mx-30)/(panelW+panelGap));
+            if(index>=0&&index<3) {
+                if(index==0) showOverlay("Активность друзей", "Лента активности PSN недоступна в Minecraft.\\nЗдесь не отображаются выдуманные события.");
+                else if(index==1) showOverlay("Сообщения", "Встроенные сообщения PlayStation не подключены.\\nЧат Minecraft доступен внутри игры на сервере.");
+                else showOverlay("Друзья онлайн", "Список друзей PSN недоступен без интеграции Sony.\\nСетевая игра Minecraft открывается через верхнее меню.");
+                return true;
+            }
+        }
         return true;
     }
 
@@ -190,7 +238,10 @@ public final class CatPs5Screen extends Screen {
         if(key==GLFW.GLFW_KEY_LEFT){selected=Math.floorMod(selected-1,GAMES.length);return true;}
         if(key==GLFW.GLFW_KEY_RIGHT){selected=Math.floorMod(selected+1,GAMES.length);return true;}
         if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){openSelected();return true;}
-        if(key==GLFW.GLFW_KEY_ESCAPE)return true;
+        if(key==GLFW.GLFW_KEY_ESCAPE) {
+            if (overlayTitle != null) { overlayTitle = null; overlayBody = null; }
+            return true;
+        }
         return super.keyPressed(event);
     }
 
